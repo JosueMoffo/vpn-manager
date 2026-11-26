@@ -1,0 +1,32 @@
+[Unit]
+Description=VPN Manager (agent de gestion des paires WireGuard)
+Documentation=file:///opt/vpn-manager/README.md
+After=network-online.target wg-quick@wg-user.service wg-quick@wg-admin.service wg-quick@wg-s2s.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Root : `wg set` et `wg show ... dump` exigent CAP_NET_ADMIN (voir README pour une variante sans root).
+User=root
+WorkingDirectory=/opt/vpn-manager
+Environment=PYTHONPATH=/opt/vpn-manager
+Environment=VPN_MANAGER_CONFIG=/etc/vpn-manager/config.yaml
+# Refuse de demarrer sur une configuration invalide.
+ExecStartPre=/opt/vpn-manager/venv/bin/python -m vpn_manager check-config
+ExecStart=/opt/vpn-manager/venv/bin/python -m vpn_manager serve
+Restart=on-failure
+RestartSec=3
+
+# Durcissement
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/vpn-manager /var/log/vpn-manager
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+
+[Install]
+WantedBy=multi-user.target

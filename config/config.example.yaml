@@ -1,0 +1,135 @@
+# Configuration de l'agent VPN Manager.
+# Copier vers /etc/vpn-manager/config.yaml puis `chmod 600` (le fichier contient des secrets).
+# Validation sans demarrer l'agent :  python -m vpn_manager --config <fichier> check-config
+#
+# Toute cle inconnue est refusee : une faute de frappe est une erreur, pas un oubli silencieux.
+
+node:
+  id: vpn-gw-1                  # nom de ce noeud, repris dans tous les journaux
+
+api:
+  host: 127.0.0.1               # METTRE l'adresse du reseau de gestion (jamais l'adresse publique)
+  port: 8080
+  docs_enabled: true            # /docs et /openapi.json ; mettre false en production si souhaite
+
+security:
+  # Secret partage avec le Backend (en-tete X-API-Key). Generer avec :  openssl rand -hex 32
+  # Vide = API non authentifiee, tolere seulement quand iam.enabled vaut false (laboratoire).
+  api_key: ""
+
+# ---------------------------------------------------------------------------------------------
+# IAM : interrupteur principal pour ne pas dependre de l'avancement de la cellule IAM.
+#   enabled: false  Mode laboratoire. Tout compte est reconnu actif avec tous les profils.
+#                   La connexion utilisateur n'est pas verifiee (aucun jeton exige), l'identite
+#                   annoncee par l'appelant est acceptee. Ne jamais utiliser en production.
+#   enabled: true   Mode strict. Jeton IAM obligatoire et verifie, chaque utilisateur n'agit que
+#                   sur ses propres appareils (sauf role administrateur), droits et profil
+#                   verifies aupres de l'IAM, rapprochement periodique actif.
+# Contrat attendu et fichier a adapter : voir vpn_manager/iam.py
+# ---------------------------------------------------------------------------------------------
+iam:
+  enabled: false
+  introspect_url: ""            # ex. https://iam.interne/realms/enspy/protocol/openid-connect/token/introspect
+  client_id: ""
+  client_secret: ""
+  account_url: ""               # doit contenir {iam_id}, ex. https://iam.interne/api/vpn/accounts/{iam_id}
+  service_token: ""             # jeton Bearer pour account_url (facultatif)
+  timeout_s: 3
+  subject_claim: sub            # champ de l'introspection egal a l'iam_id envoye par le Backend
+  roles_claim: roles            # chemin pointe possible : realm_access.roles
+  admin_role: vpn-admin
+  account_active_field: active
+  account_profiles_field: vpn_profiles
+  token_cache_s: 30             # 0 = ne jamais mettre en cache la verification d'un jeton
+
+# ---------------------------------------------------------------------------------------------
+# Profils : un profil = une interface WireGuard + un pool d'adresses + des regles.
+# Les pools ne doivent pas se chevaucher. Les adresses `reserved` ne sont jamais attribuees
+# (mettre l'adresse de l'interface serveur, ex. 10.8.0.1).
+# ---------------------------------------------------------------------------------------------
+profiles:
+  user:
+    interface: wg-user
+    pool: 10.8.0.0/24
+    reserved: [10.8.0.1]
+    endpoint_port: 51820        # port UDP que le client doit joindre (celui du relais AWS en phase 2 bis)
+    allowed_ips: [10.0.0.0/8]   # reseaux que le client fera passer dans le tunnel
+    max_devices: 3              # plafond d'appareils par compte, pour ce profil
+    validity_days: 90           # duree de vie d'une cle (renouvelable)
+  admin:
+    interface: wg-admin
+    pool: 10.9.0.0/28
+    reserved: [10.9.0.1]
+    endpoint_port: 51821
+    allowed_ips: [10.0.0.0/8]
+    max_devices: 2
+    validity_days: 30
+  s2s:
+    interface: wg-s2s
+    pool: 10.10.0.0/28          # A CONFIRMER avec Network Services (pool non fixe dans les guides)
+    reserved: [10.10.0.1]
+    endpoint_port: 51822
+    allowed_ips: [10.0.0.0/8]
+    max_devices: 1
+    validity_days: 365
+
+# Ce que le client recoit dans son fichier .conf
+client:
+  endpoint_host: 203.0.113.10   # IP publique de la DMZ ; en phase 2 bis : IP elastique du relais AWS
+  dns: [10.0.200.1]
+  mtu: 1380
+  keepalive: 25                 # 0 = ligne PersistentKeepalive omise
+
+wireguard:
+  backend: command              # command = vrai WireGuard ; memory = simulation (poste de dev, sans wg)
+  binary: wg
+  timeout_s: 10
+
+database:
+  path: /var/lib/vpn-manager/vpn-manager.db
+
+logging:
+  dir: /var/log/vpn-manager     # audit.jsonl et handshakes.jsonl ; vide = stdout (journald) seulement
+  level: INFO
+  to_stdout: true
+  max_bytes: 52428800           # rotation a 50 Mio
+  backups: 10
+
+jobs:
+  wg_watch_interval_s: 15       # restauration, correction, journal des handshakes
+  expiry_interval_s: 600
+  iam_reconcile_interval_s: 300
+
+reconcile:
+  unmanaged_peers: warn         # pair dans WireGuard inconnu de l'agent : warn | revoke | ignore
+                                # production : revoke ; laboratoire (pair de test cree a la main) : warn
+  max_revocations_per_run: 20   # coupe-circuit du rapprochement IAM (0 = illimite)
+
+handshake:
+  log_rekeys: true              # false : seulement debut de session et changement d'adresse du client
+  session_gap_s: 300            # silence au-dela duquel un handshake ouvre une nouvelle session
+  relay_ips: []                 # ex. ["10.99.0.1"] : adresses de relais, signalees dans via_relay
+  sink_urls: []                 # destinations POST JSON (SecTraffic, Monitoring), facultatif
+  sink_timeout_s: 2
+
+expiry:
+  notify_days: [7, 3, 1]        # jours avant echeance ou le Backend est notifie
+
+backend:
+  notify_url: ""                # vide = les notifications sont seulement journalisees
+  api_key: ""
+  timeout_s: 3
+
+# Haute disponibilite (deux noeuds, keepalived). Les DEUX noeuds doivent partager la MEME cle
+# privee WireGuard par interface, sinon les clients ne peuvent pas se reconnecter apres bascule.
+ha:
+  enabled: false
+  role: auto                    # auto : actif si le noeud porte la VIP ; ou forcer active | passive
+  vip: ""                       # adresse virtuelle keepalived (obligatoire si role: auto)
+  peer_url: ""                  # ex. http://192.168.123.173:8080 (API de l'AUTRE noeud, reseau de gestion)
+  push_interval_s: 30
+  verify_interval_s: 60
+  timeout_s: 5
+
+http:
+  ca_file: ""                   # autorite de certification interne pour les appels HTTPS sortants

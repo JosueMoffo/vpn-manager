@@ -1,0 +1,51 @@
+# Configuration de simulation locale : aucun WireGuard requis, rien n'est cree sur la machine.
+# Lancer :  python -m vpn_manager --config config/config.dev.yaml serve
+# Documentation interactive :  http://127.0.0.1:8080/docs
+
+node:
+  id: dev
+
+api:
+  host: 127.0.0.1
+  port: 8080
+
+security:
+  api_key: dev-key              # en-tete  X-API-Key: dev-key
+
+iam:
+  enabled: false                # mettre true pour essayer le mode strict (voir README)
+
+profiles:
+  user:
+    interface: wg-user
+    pool: 10.8.0.0/24
+    reserved: [10.8.0.1]
+    endpoint_port: 51820
+    allowed_ips: [10.0.0.0/8]
+    max_devices: 3
+    validity_days: 90
+  admin:
+    interface: wg-admin
+    pool: 10.9.0.0/28
+    reserved: [10.9.0.1]
+    endpoint_port: 51821
+    allowed_ips: [10.0.0.0/8]
+    max_devices: 2
+    validity_days: 30
+
+client:
+  endpoint_host: 203.0.113.10
+  dns: [10.0.200.1]
+
+wireguard:
+  backend: memory               # simulation en memoire
+
+database:
+  path: ./data/dev.db
+
+logging:
+  dir: ./data/logs              # audit.jsonl et handshakes.jsonl ici ; vide = stdout seulement
+  level: INFO
+
+jobs:
+  wg_watch_interval_s: 5
