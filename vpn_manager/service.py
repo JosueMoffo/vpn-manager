@@ -63,6 +63,9 @@ class VpnService:
         # Crochets branches par bootstrap : replication apres modification, application d'un instantane.
         self.on_change: Callable[[], None] = lambda: None
         self.on_replica_applied: Callable[[], None] = lambda: None
+        # Branche par bootstrap : notifie l'agent reseau a chaque ouverture/fermeture de tunnel.
+        self.on_tunnel_open: Callable[[object, str, str], bool] = lambda peer, node, ts: True
+        self.on_tunnel_close: Callable[[object, str, str, str], bool] = lambda peer, reason, node, ts: True
 
     # ================================================================= lecture
 
@@ -102,6 +105,7 @@ class VpnService:
             expires_at=iso(peer.expires_at), actor=actor,
         )
         self.on_change()
+        self.on_tunnel_open(peer, self.settings.node.id, iso(self.clock()))
         return result
 
     def _enrol(self, iam_id: str, public_key: str, device_name: str, profile: str) -> tuple[Peer, ClientConfig]:
@@ -171,6 +175,7 @@ class VpnService:
             interface=peer.interface, tunnel_ip=peer.address, key=key_id(peer.public_key),
             reason=reason, enforced=enforced, actor=actor,
         )
+        self.on_tunnel_close(peer, reason, self.settings.node.id, iso(self.clock()))
         return enforced
 
     def revoke_account(self, iam_id: str, reason: str, actor: str = "service") -> tuple[int, int]:
