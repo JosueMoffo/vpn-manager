@@ -34,8 +34,8 @@ profiles:
     validity_days: 30
 
 client:
-  endpoint_host: 203.0.113.10
-  dns: [10.0.200.1]
+  endpoint_host: 56.228.102.242
+  dns: [10.30.4.12]
 
 wireguard:
   backend: memory               # simulation en memoire

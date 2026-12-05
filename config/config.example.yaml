@@ -75,8 +75,8 @@ profiles:
 
 # Ce que le client recoit dans son fichier .conf
 client:
-  endpoint_host: 203.0.113.10   # IP publique de la DMZ ; en phase 2 bis : IP elastique du relais AWS
-  dns: [10.0.200.1]
+  endpoint_host: 56.228.102.242   # IP publique de la DMZ ; en phase 2 bis : IP elastique du relais AWS
+  dns: [10.30.4.12]
   mtu: 1380
   keepalive: 25                 # 0 = ligne PersistentKeepalive omise
 

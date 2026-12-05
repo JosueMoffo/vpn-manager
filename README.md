@@ -52,11 +52,15 @@ sudo apt install -y python3-venv wireguard-tools
 sudo bash deploy/install.sh              # copie dans /opt/vpn-manager, crée le venv et le service
 sudoedit /etc/vpn-manager/config.yaml    # voir section 3
 sudo python3 -c 'import secrets; print(secrets.token_hex(32))'   # valeur pour security.api_key
-sudo systemctl enable --now vpn-manager
+sudo systemctl enable --now vpn-manager 
 journalctl -u vpn-manager -f
 ```
 
-Vérifier une configuration sans démarrer l'agent : `python -m vpn_manager --config <fichier> check-config`. Le service refuse de démarrer si la configuration est invalide (`ExecStartPre`).
+Vérifier une configuration sans démarrer l'agent : `python -m vpn_manager --config <fichier> check-config`. # puisqu'on est en environnement virtuel, executer plutot la commande suivante: 
+
+cd /opt/vpn-manager && sudo /opt/vpn-manager/venv/bin/python -m vpn_manager --config /etc/vpn-manager/config.yaml check-config. 
+
+Le service refuse de démarrer si la configuration est invalide (`ExecStartPre`).
 
 L'unité tourne en root car `wg set` et `wg show ... dump` exigent `CAP_NET_ADMIN`. Une variante avec un utilisateur dédié et `AmbientCapabilities=CAP_NET_ADMIN` est possible mais n'est pas fournie, faute d'avoir pu la vérifier sur une vraie machine.
 

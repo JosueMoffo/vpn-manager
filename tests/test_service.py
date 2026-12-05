@@ -45,16 +45,16 @@ def test_client_config_content(env):
         "[Interface]\n"
         f"PrivateKey = {PLACEHOLDER_KEY}\n"
         "Address = 10.8.0.2/32\n"
-        "DNS = 10.0.200.1\n"
+        "DNS = 10.30.4.12\n"
         "MTU = 1380\n"
         "\n"
         "[Peer]\n"
         f"PublicKey = {env.wg.server_public_key('wg-user')}\n"
-        "Endpoint = 203.0.113.10:51820\n"
+        "Endpoint = 56.228.102.242:51820\n"
         "AllowedIPs = 10.0.0.0/8\n"
         "PersistentKeepalive = 25\n"
     )
-    assert cfg.endpoint == "203.0.113.10:51820"
+    assert cfg.endpoint == "56.228.102.242:51820"
 
 
 def test_client_config_optional_lines_omitted(tmp_path):

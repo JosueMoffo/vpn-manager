@@ -104,7 +104,7 @@ def base_config(tmp_path, **overrides) -> dict:
                 "endpoint_port": 51821, "max_devices": 1, "validity_days": 30,
             },
         },
-        "client": {"endpoint_host": "203.0.113.10", "dns": ["10.0.200.1"]},
+        "client": {"endpoint_host": "56.228.102.242", "dns": ["10.30.4.12"]},
         "wireguard": {"backend": "memory"},
         "database": {"path": str(tmp_path / "agent.db")},
         "logging": {"dir": ""},

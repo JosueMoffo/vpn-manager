@@ -71,7 +71,7 @@ def test_enrol_returns_client_config_without_private_key(lab):
     assert data["peer"]["tunnel_ip"] == "10.8.0.2" and data["peer"]["status"] == "active"
     assert "PrivateKey = COLLER_VOTRE_CLE_PRIVEE_ICI" in data["config"]["text"]
     assert data["config"]["suggested_filename"] == "vpn-user-PC-maison.conf"
-    assert data["config"]["endpoint"] == "203.0.113.10:51820"
+    assert data["config"]["endpoint"] == "56.228.102.242:51820"
     assert K(1) in e.wg.keys("wg-user")
 
 
