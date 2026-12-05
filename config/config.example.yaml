@@ -116,8 +116,12 @@ expiry:
   notify_days: [7, 3, 1]        # jours avant echeance ou le Backend est notifie
 
 backend:
-  notify_url: ""                # vide = les notifications sont seulement journalisees
-  api_key: ""
+  # notify_url : endpoint gandal-agent qui reçoit les evenements tunnel VPN.
+  # Exemple : http://192.168.123.190:8080/v1/vpn.tunnel
+  # Evenements envoyes : vpn.tunnel.open (enrolement) et vpn.tunnel.close (revocation).
+  # Laisser vide pour journaliser localement sans transmettre.
+  notify_url: ""
+  api_key: ""                   # Bearer token attendu par gandal-agent (Authorization: Bearer <api_key>)
   timeout_s: 3
 
 # Haute disponibilite (deux noeuds, keepalived). Les DEUX noeuds doivent partager la MEME cle

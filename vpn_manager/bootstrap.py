@@ -122,6 +122,8 @@ def build_runtime(
 
     service.on_change = replicator.notify_change
     service.on_replica_applied = lambda: jobs.run("wg_watch", jobs.wg_watch)
+    service.on_tunnel_open = notifier.notify_tunnel_open
+    service.on_tunnel_close = notifier.notify_tunnel_close
 
     return Runtime(
         settings=settings, db=db, wg=wg, iam=iam, auth=auth, service=service, jobs=jobs, metrics=metrics,

@@ -19,12 +19,44 @@ class Notifier:
         self._cfg = cfg
         self._http = http
 
+    def notify_tunnel_open(self, peer: object, node: str, ts: str) -> bool:
+        """Notifie gandal-agent (ou le Backend) de l'ouverture d'un tunnel VPN."""
+        from .utils import key_id
+        return self.send({
+            "type": "vpn.tunnel.open",
+            "action": "open",
+            "iam_id": peer.iam_id,
+            "tunnel_ip": peer.address,
+            "interface": peer.interface,
+            "profile": peer.profile,
+            "device_name": peer.device_name,
+            "public_key": key_id(peer.public_key),
+            "expires_at": peer.expires_at,
+            "node": node,
+            "ts": ts,
+        })
+
+    def notify_tunnel_close(self, peer: object, reason: str, node: str, ts: str) -> bool:
+        """Notifie gandal-agent (ou le Backend) de la fermeture d'un tunnel VPN."""
+        from .utils import key_id
+        return self.send({
+            "type": "vpn.tunnel.close",
+            "action": "close",
+            "iam_id": peer.iam_id,
+            "tunnel_ip": peer.address,
+            "interface": peer.interface,
+            "reason": reason,
+            "public_key": key_id(peer.public_key),
+            "node": node,
+            "ts": ts,
+        })
+
     def send(self, event: dict) -> bool:
         """True si l'evenement est livre (ou si aucune URL n'est configuree : journalisation seule)."""
         if not self._cfg.notify_url:
             log.info("notification (sans URL Backend) : %s", event)
             return True
-        headers = {"X-API-Key": self._cfg.api_key} if self._cfg.api_key else {}
+        headers = {"Authorization": f"Bearer {self._cfg.api_key}"} if self._cfg.api_key else {}
         try:
             resp = self._http.post_json(self._cfg.notify_url, event, headers=headers, timeout=self._cfg.timeout_s)
         except HttpError as exc:
